@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment Successful | Davlabs Referral Network</title>
+  
+  <!-- Client-side Security Gate: Redirect if page loaded without payment token -->
+  <script>
+    if (sessionStorage.getItem('payment_success') !== 'true') {
+      window.location.replace('/');
+    }
+  </script>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <style>
+    /* Premium Success Page specific particle styling */
+    .confetti-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .confetti-particle {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background-color: var(--primary);
+      border-radius: 50%;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+    
+    .receipt-details {
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px dashed var(--border-color);
+      width: 100%;
+      text-align: left;
+    }
+    
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+    
+    .receipt-label {
+      color: var(--text-secondary);
+    }
+    
+    .receipt-val {
+      color: var(--text-primary);
+      font-family: var(--font-headings);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Confetti Canvas Backdrop -->
+  <div class="confetti-canvas" id="confetti-container"></div>
+
+  <div class="container" style="position: relative; z-index: 1;">
+    <!-- Navigation / Header -->
+    <header>
+      <a href="index.html" class="brand" id="success-brand-logo">
+        <span>D</span>avlabs Solutions<span class="brand-dot"></span>
+      </a>
+    </header>
+
+    <!-- Success Presentation -->
+    <div class="success-wrapper">
+      
+      <!-- Container 1: Real-time Verified Payment (e.g. via Razorpay Payment Gateway) -->
+      <div id="verified-container" style="display: none; width: 100%;">
+        <!-- Animated Check Circle -->
+        <div class="success-icon-box" style="border-color: var(--primary); color: var(--primary); box-shadow: 0 0 15px rgba(0, 255, 102, 0.2); margin-bottom: 24px; margin-left: auto; margin-right: auto;">
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+
+        <h1>Payment Successful 🎉</h1>
+        <p style="margin-bottom: 24px;">Welcome to Davlabs Referral Network. Click below to join our exclusive WhatsApp group and start sharing leads immediately.</p>
+        
+        <!-- WhatsApp CTA button -->
+        <a href="https://chat.whatsapp.com/JJ7Dl16S4uWCWenCRxOATR" target="_blank" class="btn-primary whatsapp-btn" id="whatsapp-join-btn" style="margin-bottom: 24px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+          <span>Join WhatsApp Group</span>
+        </a>
+      </div>
+
+      <!-- Container 2: Manual UPI / QR Code Verification Pending -->
+      <div id="pending-container" style="display: none; width: 100%;">
+        <!-- Animated Pending / Processing Icon -->
+        <div class="success-icon-box" style="border-color: #FFB300; color: #FFB300; box-shadow: 0 0 15px rgba(255, 179, 0, 0.2); margin-bottom: 24px; margin-left: auto; margin-right: auto;">
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+
+        <h1>Verification Pending ⏳</h1>
+        <p style="margin-bottom: 24px;">Your registration details have been submitted. Since payments are transferred directly via UPI, we need to verify your transaction reference (UTR) with our bank account. This typically takes <strong>5-10 minutes</strong>.</p>
+        
+        <div class="glass-card" style="width: 100%; text-align: left; padding: 20px; border-radius: 12px; border: 1px solid rgba(255,179,0,0.2); background: rgba(255, 179, 0, 0.02); margin-bottom: 24px;">
+          <h4 style="color: #FFB300; font-size: 0.95rem; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            What happens next?
+          </h4>
+          <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45;">
+            Once verified, we will instantly send your official WhatsApp Group link to <span id="receipt-contact-info" style="color: var(--text-primary); font-weight: bold;">your registered email</span>. Please keep this receipt handy.
+          </p>
+        </div>
+
+        <!-- Action Button -->
+        <a href="index.html" class="btn-primary" style="background: linear-gradient(135deg, #FFB300, #FF8F00); color: #000; box-shadow: 0 0 20px rgba(255, 179, 0, 0.3); margin-bottom: 24px;" id="back-home-btn">
+          <span>Return to Homepage</span>
+        </a>
+      </div>
+
+      <!-- Digital Receipt -->
+      <div class="glass-card receipt-details">
+        <h3 style="font-size: 1rem; margin-bottom: 15px; color: var(--primary);" id="receipt-header-title">Enrollment Details</h3>
+        
+        <div class="receipt-row">
+          <span class="receipt-label">Referrer Name</span>
+          <span class="receipt-val" id="receipt-name">Referrer Partner</span>
+        </div>
+        
+        <div class="receipt-row">
+          <span class="receipt-label">Payment Status</span>
+          <span class="receipt-val" id="receipt-status" style="color: var(--primary);">Successful (PAID)</span>
+        </div>
+        
+        <div class="receipt-row">
+          <span class="receipt-label">Transaction ID / UTR</span>
+          <span class="receipt-val" id="receipt-id" style="font-size: 0.8rem;">pay_...</span>
+        </div>
+
+        <div class="receipt-row">
+          <span class="receipt-label">Payment Mode</span>
+          <span class="receipt-val" id="receipt-method">UPI QR Code</span>
+        </div>
+
+        <div class="receipt-row" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.05);">
+          <span class="receipt-label" style="font-weight: bold; color: var(--text-primary);">Total Amount Paid</span>
+          <span class="receipt-val" style="font-weight: bold; color: var(--primary);">₹39.00</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer style="margin-top: 80px;">
+      <p>&copy; 2026 Davlabs Solutions. All rights reserved.</p>
+      <p><a href="https://davlabs.in" target="_blank" style="text-decoration: underline;" id="success-footer-website-link">davlabs.in</a></p>
+    </footer>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Load stored transaction items to render receipt
+      const name = sessionStorage.getItem('customer_name') || 'Referral Partner';
+      const paymentId = sessionStorage.getItem('payment_id') || 'pay_sim_xxxxxxxxx';
+      const gateway = sessionStorage.getItem('payment_method') || 'Razorpay';
+      const email = sessionStorage.getItem('customer_email') || '';
+      const phone = sessionStorage.getItem('customer_phone') || '';
+
+      document.getElementById('receipt-name').textContent = name;
+      document.getElementById('receipt-id').textContent = paymentId;
+      document.getElementById('receipt-method').textContent = gateway;
+
+      // Check the payment method and show the correct view
+      const isVerified = (gateway === 'Razorpay Gateway' || gateway === 'Razorpay Checkout' || gateway === 'Razorpay');
+      
+      const verifiedContainer = document.getElementById('verified-container');
+      const pendingContainer = document.getElementById('pending-container');
+      const receiptStatusEl = document.getElementById('receipt-status');
+      const receiptHeaderEl = document.getElementById('receipt-header-title');
+
+      if (isVerified) {
+        if (verifiedContainer) verifiedContainer.style.display = 'block';
+        if (pendingContainer) pendingContainer.style.display = 'none';
+        if (receiptStatusEl) {
+          receiptStatusEl.textContent = 'Successful (PAID)';
+          receiptStatusEl.style.color = 'var(--primary)';
+        }
+        if (receiptHeaderEl) {
+          receiptHeaderEl.style.color = 'var(--primary)';
+          receiptHeaderEl.textContent = 'Enrollment Details';
+        }
+      } else {
+        if (verifiedContainer) verifiedContainer.style.display = 'none';
+        if (pendingContainer) pendingContainer.style.display = 'block';
+        if (receiptStatusEl) {
+          receiptStatusEl.textContent = 'Pending Verification';
+          receiptStatusEl.style.color = '#FFB300';
+        }
+        if (receiptHeaderEl) {
+          receiptHeaderEl.style.color = '#FFB300';
+          receiptHeaderEl.textContent = 'Enrollment Receipt';
+        }
+      }
+
+      // Update contact notification message
+      const contactInfoEl = document.getElementById('receipt-contact-info');
+      if (contactInfoEl) {
+        if (email && phone) {
+          contactInfoEl.textContent = `${email} (or via SMS/WhatsApp to ${phone})`;
+        } else if (email) {
+          contactInfoEl.textContent = email;
+        } else if (phone) {
+          contactInfoEl.textContent = phone;
+        }
+      }
+
+      // Spawn falling confetti elements dynamically
+      const confettiContainer = document.getElementById('confetti-container');
+      const colors = ['#00FF66', '#00C853', '#FFFFFF', '#0A2514'];
+      
+      for (let i = 0; i < 40; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'confetti-particle';
+        
+        // Random dimensions and styles
+        const size = Math.random() * 6 + 4;
+        particle.style.width = `${size}px`;
+        particle.style.height = `${size}px`;
+        particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        
+        // Random coordinates
+        particle.style.left = `${Math.random() * 100}vw`;
+        particle.style.top = `-${Math.random() * 20}vh`;
+        
+        // Random falling animations
+        particle.style.animationDuration = `${Math.random() * 3 + 2}s`;
+        particle.style.animationDelay = `${Math.random() * 2}s`;
+        particle.style.opacity = Math.random() * 0.7 + 0.3;
+        
+        confettiContainer.appendChild(particle);
+      }
+    });
+  </script>
+</body>
+</html>
