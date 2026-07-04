@@ -305,11 +305,32 @@
         <div class="processing-text" id="processing-body-text">Please do not refresh or close this window...</div>
       </div>
 
+      <!-- Payment Failure View -->
+      <div id="payment-failure-view" style="display: none; text-align: center; padding: 30px 20px;">
+        <div class="failure-icon-box" style="border-color: #FF3333; color: #FF3333; box-shadow: 0 0 15px rgba(255, 51, 51, 0.2); margin-bottom: 24px; margin-left: auto; margin-right: auto; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2.5px solid; background: rgba(255, 51, 51, 0.05);">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </div>
+        <div class="processing-title" style="color: #FF3333; margin-bottom: 8px;">Payment failed or cancelled</div>
+        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.45;">
+          The payment request was unsuccessful or cancelled. Please try again.
+        </p>
+        <div class="modal-footer" style="padding: 0;">
+          <button type="button" class="btn-primary" id="retry-payment-btn">
+            Retry Payment
+          </button>
+          <button type="button" class="upi-back-nav-btn" id="failure-back-btn" style="margin-top: 14px;">
+            Go Back
+          </button>
+        </div>
+      </div>
+
     </div>
   </div>
 
   <!-- Scripts -->
-  <script src="https://checkout.rzp.com/v1/checkout.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

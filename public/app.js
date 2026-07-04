@@ -90,8 +90,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const paymentFormView = document.getElementById('payment-form-view');
   const paymentUpiView = document.getElementById('payment-upi-view');
   const paymentProcessingView = document.getElementById('payment-processing-view');
+  const paymentFailureView = document.getElementById('payment-failure-view');
   const processingTitle = document.getElementById('processing-title-text');
   const processingBody = document.getElementById('processing-body-text');
+  const retryPaymentBtn = document.getElementById('retry-payment-btn');
+  const failureBackBtn = document.getElementById('failure-back-btn');
 
   // UPI specific controls
   const upiBackBtn = document.getElementById('upi-back-btn');
@@ -100,12 +103,47 @@ document.addEventListener('DOMContentLoaded', () => {
   const billingUtrInput = document.getElementById('billing-utr');
   const copySuccessMsg = document.getElementById('copy-success-msg');
 
+  // Helper to dynamically load the Razorpay checkout script
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  // Helper to display the payment failure view
+  const showFailureView = (message) => {
+    paymentFormView.style.display = 'none';
+    if (paymentUpiView) paymentUpiView.style.display = 'none';
+    paymentProcessingView.style.display = 'none';
+    if (paymentFailureView) {
+      paymentFailureView.style.display = 'block';
+      const failureText = paymentFailureView.querySelector('p');
+      if (failureText && message) {
+        failureText.textContent = message;
+      }
+    }
+  };
+
   // Open simulator/UPI modal
   const openSimulatorModal = () => {
     // Reset views inside modal
     paymentFormView.style.display = 'block';
     if (paymentUpiView) paymentUpiView.style.display = 'none';
     paymentProcessingView.style.display = 'none';
+    if (paymentFailureView) paymentFailureView.style.display = 'none';
+    
+    // Clear input styles/error highlights
+    document.getElementById('billing-name').style.borderColor = '';
+    document.getElementById('billing-email').style.borderColor = '';
+    document.getElementById('billing-phone').style.borderColor = '';
     
     if (simulatorForm) simulatorForm.reset();
     if (upiConfirmationForm) upiConfirmationForm.reset();
@@ -146,6 +184,122 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Unified function to start Razorpay payment flow
+  const startRazorpayPayment = async (customerName, customerEmail, customerPhone) => {
+    // Hide details form / failure view, show processing loader
+    paymentFormView.style.display = 'none';
+    if (paymentUpiView) paymentUpiView.style.display = 'none';
+    if (paymentFailureView) paymentFailureView.style.display = 'none';
+    paymentProcessingView.style.display = 'flex';
+    processingTitle.textContent = "Opening Gateway";
+    processingBody.textContent = "Connecting to secure payment gateway...";
+
+    // Load Razorpay checkout script dynamically
+    const scriptLoaded = await loadRazorpayScript();
+    if (!scriptLoaded) {
+      showFailureView("Failed to load Razorpay SDK. Please check your internet connection.");
+      return;
+    }
+
+    // Ensure key ID is loaded
+    if (!razorpayKeyId) {
+      try {
+        const keyRes = await fetch('/api/key');
+        const keyData = await keyRes.json();
+        razorpayKeyId = keyData.keyId;
+      } catch (err) {
+        console.error('Failed to load Razorpay Key ID:', err);
+      }
+    }
+
+    if (!razorpayKeyId) {
+      // Fallback: Transition to UPI QR Code view if key ID cannot be loaded
+      paymentProcessingView.style.display = 'none';
+      if (paymentUpiView) paymentUpiView.style.display = 'block';
+      return;
+    }
+
+    try {
+      // Call backend to create order ID
+      const orderRes = await fetch('/api/order', { method: 'POST' });
+      const orderData = await orderRes.json();
+      if (!orderData.success) {
+        throw new Error(orderData.message || 'Failed to create order');
+      }
+
+      // Build Razorpay options object
+      const options = {
+        "key": razorpayKeyId,
+        "amount": 3900,
+        "currency": "INR",
+        "order_id": orderData.orderId,
+        "name": "Davlabs Solutions",
+        "description": "WhatsApp Lead Group Access",
+        "image": "https://davlabs.in/logo.png",
+        "prefill": {
+          "name": customerName,
+          "email": customerEmail,
+          "contact": customerPhone
+        },
+        "theme": {
+          "color": "#00FF66"
+        },
+        "handler": async function (response) {
+          try {
+            paymentProcessingView.style.display = 'flex';
+            processingTitle.textContent = "Verifying Payment";
+            processingBody.textContent = "Validating transaction with secure servers...";
+
+            // Verify signature on backend
+            const verifyRes = await fetch('/api/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_signature: response.razorpay_signature
+              })
+            });
+            const verifyData = await verifyRes.json();
+
+            if (verifyData.success) {
+              sessionStorage.setItem('payment_success', 'true');
+              sessionStorage.setItem('payment_id', response.razorpay_payment_id);
+              sessionStorage.setItem('payment_method', 'Razorpay Gateway');
+              window.location.href = '/success';
+            } else {
+              throw new Error(verifyData.message || 'Payment verification failed');
+            }
+          } catch (err) {
+            console.error('Payment verification failed:', err);
+            showFailureView("Payment verification failed! Please try again or contact support.");
+          }
+        },
+        "modal": {
+          "ondismiss": function() {
+            showFailureView("Payment failed or cancelled");
+          }
+        }
+      };
+
+      // Open Razorpay Popup
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', function (response) {
+        console.error('Razorpay payment failed:', response.error);
+        showFailureView("Payment failed or cancelled");
+      });
+      rzp.open();
+    } catch (error) {
+      console.error('Razorpay flow failed, falling back to manual UPI:', error);
+      paymentProcessingView.style.display = 'none';
+      if (paymentUpiView) {
+        paymentUpiView.style.display = 'block';
+      } else {
+        showFailureView("Failed to initiate checkout. Please try again.");
+      }
+    }
+  };
+
   // Step 1: Handle contact details form submission
   if (simulatorForm) {
     simulatorForm.addEventListener('submit', async (e) => {
@@ -155,110 +309,67 @@ document.addEventListener('DOMContentLoaded', () => {
       const customerEmail = document.getElementById('billing-email').value.trim();
       const customerPhone = document.getElementById('billing-phone').value.trim();
 
-      if (!customerName || !customerEmail || !customerPhone) return;
+      // Form validation logic
+      const nameInput = document.getElementById('billing-name');
+      const emailInput = document.getElementById('billing-email');
+      const phoneInput = document.getElementById('billing-phone');
+
+      nameInput.style.borderColor = '';
+      emailInput.style.borderColor = '';
+      phoneInput.style.borderColor = '';
+
+      let hasError = false;
+
+      if (!customerName) {
+        nameInput.style.borderColor = '#FF3333';
+        hasError = true;
+      }
+
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailPattern.test(customerEmail)) {
+        emailInput.style.borderColor = '#FF3333';
+        hasError = true;
+      }
+
+      const phonePattern = /^\d{10}$/;
+      if (!phonePattern.test(customerPhone)) {
+        phoneInput.style.borderColor = '#FF3333';
+        hasError = true;
+      }
+
+      if (hasError) {
+        alert("Please enter a valid name, email address, and a 10-digit phone number.");
+        return;
+      }
 
       // Save customer details in sessionStorage
       sessionStorage.setItem('customer_name', customerName);
       sessionStorage.setItem('customer_email', customerEmail);
       sessionStorage.setItem('customer_phone', customerPhone);
 
-      // Hide the contact form view
-      paymentFormView.style.display = 'none';
+      // Start Razorpay Checkout flow
+      await startRazorpayPayment(customerName, customerEmail, customerPhone);
+    });
+  }
 
-      // Ensure key ID is loaded before deciding next step
-      if (!razorpayKeyId) {
-        try {
-          const keyRes = await fetch('/api/key');
-          const keyData = await keyRes.json();
-          razorpayKeyId = keyData.keyId;
-        } catch (err) {
-          console.error('Failed to load Razorpay Key ID:', err);
-        }
-      }
+  // Handle Back Navigation from Failure View to Contact details form
+  if (failureBackBtn) {
+    failureBackBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (paymentFailureView) paymentFailureView.style.display = 'none';
+      paymentFormView.style.display = 'block';
+    });
+  }
 
-      // Decide next step based on Razorpay configuration
-      if (razorpayKeyId) {
-        try {
-          // Temporarily show spinner in modal while Razorpay frame loads
-          paymentProcessingView.style.display = 'flex';
-          processingTitle.textContent = "Opening Gateway";
-          processingBody.textContent = "Connecting to secure payment gateway...";
-
-          // Call backend to create order ID
-          const orderRes = await fetch('/api/order', { method: 'POST' });
-          const orderData = await orderRes.json();
-          if (!orderData.success) {
-            throw new Error(orderData.message || 'Failed to create order');
-          }
-
-          const options = {
-            "key": razorpayKeyId,
-            "amount": orderData.amount, // INR subunit (paise) -> ₹39.00
-            "currency": orderData.currency,
-            "order_id": orderData.orderId,
-            "name": "Davlabs Solutions",
-            "description": "Referral Program Registration Fee",
-            "image": "https://davlabs.in/logo.png",
-            "handler": async function (response) {
-              try {
-                paymentProcessingView.style.display = 'flex';
-                processingTitle.textContent = "Verifying Payment";
-                processingBody.textContent = "Validating transaction with secure servers...";
-
-                // Verify signature on backend
-                const verifyRes = await fetch('/api/verify', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    razorpay_payment_id: response.razorpay_payment_id,
-                    razorpay_order_id: response.razorpay_order_id,
-                    razorpay_signature: response.razorpay_signature
-                  })
-                });
-                const verifyData = await verifyRes.json();
-
-                if (verifyData.success) {
-                  sessionStorage.setItem('payment_success', 'true');
-                  sessionStorage.setItem('payment_id', response.razorpay_payment_id);
-                  sessionStorage.setItem('payment_method', 'Razorpay Gateway');
-                  window.location.href = '/success';
-                } else {
-                  throw new Error(verifyData.message || 'Payment verification failed');
-                }
-              } catch (err) {
-                console.error(err);
-                alert('Payment verification failed! Please contact support.');
-                paymentProcessingView.style.display = 'none';
-                paymentFormView.style.display = 'block';
-              }
-            },
-            "modal": {
-              "ondismiss": function() {
-                // If they cancel Razorpay, bring them back to the contact form and hide spinner
-                paymentProcessingView.style.display = 'none';
-                paymentFormView.style.display = 'block';
-              }
-            },
-            "prefill": {
-              "name": customerName,
-              "email": customerEmail,
-              "contact": customerPhone
-            },
-            "theme": {
-              "color": "#00FF66"
-            }
-          };
-          const rzp1 = new Razorpay(options);
-          rzp1.open();
-        } catch (error) {
-          console.error('Razorpay failed to launch, falling back to manual UPI:', error);
-          paymentProcessingView.style.display = 'none';
-          if (paymentUpiView) paymentUpiView.style.display = 'block';
-        }
-      } else {
-        // Fallback: Transition to UPI QR Code view
-        if (paymentUpiView) paymentUpiView.style.display = 'block';
-      }
+  // Handle Retry Payment
+  if (retryPaymentBtn) {
+    retryPaymentBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const customerName = document.getElementById('billing-name').value.trim();
+      const customerEmail = document.getElementById('billing-email').value.trim();
+      const customerPhone = document.getElementById('billing-phone').value.trim();
+      
+      await startRazorpayPayment(customerName, customerEmail, customerPhone);
     });
   }
 
